@@ -32,7 +32,23 @@ const planetnames = [
     ["Bespin", "Mustafar"],
 ];
 
-// Build queue rows are clones of #buildtemplate, one per planet. Each row is identified
+// Headings for the groups in planetnames, in the same order
+const regionNames = [
+    "Starting systems",
+    "Region 1",
+    "Region 2",
+    "Region 3",
+    "Region 4",
+    "Region 5",
+    "Region 6",
+    "Region 7",
+    "Region 8",
+];
+
+// Systems whose loyalty is set by the rules and can't be changed
+const FIXED_LOYALTY = { Coruscant: "radioempire", "Rebel Base": "radiorebel" };
+
+// Build queue rows are made from #buildtemplate, one per planet. Each row is identified
 // by data-planet="<name>" and each input by data-choice="blockade|subjugate|radio...",
 // so the page has no duplicate ids (several planet names also contain spaces).
 function getPlanetRow(planetname) {
@@ -42,27 +58,73 @@ function getPlanetRow(planetname) {
 }
 
 function setupBuildQueue() {
-    planetnames.forEach((system) => {
-        system.forEach((planet) => {
-            cloneBuildTemplate(planet, system.indexOf(planet));
-            changePlanetDisplayName(planet);
-            setupPlanetInputs(planet);
-        });
+    const queue = document.getElementById("buildqueue");
+
+    planetnames.forEach((region, index) => {
+        const group = document.createElement("div");
+        group.className = "bq-region";
+        const heading = document.createElement("h6");
+        heading.className = "bq-region__title";
+        heading.textContent = regionNames[index];
+        group.append(heading);
+        region.forEach((planet) => group.append(createPlanetRow(planet)));
+        queue.append(group);
     });
 
-    moveBuildButton();
-
-    setDefaultBuildOptions("Coruscant", "radioempire");
-    setDefaultBuildOptions("Rebel Base", "radiorebel");
-
-    hideBuildTemplate();
+    Object.entries(FIXED_LOYALTY).forEach(([planet, choice]) =>
+        setDefaultBuildOptions(planet, choice)
+    );
 
     loadBuildQueueSettings();
+    setupBuildSummary();
+    updateBuildQueue();
 
-    // Save choices as soon as they change, so a reload doesn't lose them
-    document
-        .getElementById("buildqueue")
-        .addEventListener("change", saveBuildQueueSettings);
+    // Save and recount as soon as anything changes, so a reload doesn't lose it
+    queue.addEventListener("change", () => {
+        saveBuildQueueSettings();
+        updateBuildQueue();
+    });
+    document.getElementById("bqReset").addEventListener("click", resetBuildQueueChoices);
+}
+
+// One row: name, what the system produces, Blockaded/Subjugated toggles and loyalty.
+// Every input gets its own radio group and a name for screen readers ("Naboo: Rebel-Loyal").
+function createPlanetRow(planetname) {
+    const row = document.getElementById("buildtemplate").content.firstElementChild.cloneNode(true);
+    row.dataset.planet = planetname;
+    row.querySelector(".planetname").textContent = planetname;
+    row.querySelector(".bq-seg").setAttribute("aria-label", planetname + " loyalty");
+
+    const prod = row.querySelector(".bq-prod");
+    const resources = getPlanetsBuildResources(planetname);
+    resources.forEach(([kind, shape, slot]) => {
+        const chip = document.createElement("span");
+        chip.className = "bq-prod__chip";
+        chip.setAttribute("aria-hidden", "true");
+        chip.innerHTML = `<span class="bq-shape bq-shape--${shape}"></span>`;
+        chip.append((kind === "ground" ? "G" : "S") + slot);
+        prod.append(chip);
+    });
+    const description = document.createElement("span");
+    description.className = "visually-hidden";
+    description.textContent = "Builds " + resources.map(describeUnit).join(", ");
+    prod.append(description);
+
+    row.querySelectorAll(".form-check-input").forEach((input) => {
+        input.setAttribute("aria-label", planetname + ": " + input.dataset.label);
+        if (input.type === "radio") {
+            input.name = planetname + "RadioOptions";
+            input.checked = input.dataset.choice === "radioneutral";
+        }
+    });
+    return row;
+}
+
+const UNIT_STRENGTH = { tri: 1, cir: 2, squ: 3 };
+
+// e.g. "ground unit of 1 strength in space 1"
+function describeUnit([kind, shape, slot]) {
+    return `${kind} unit of ${UNIT_STRENGTH[shape]} strength in space ${slot}`;
 }
 
 function setupRoundMarkers() {
@@ -155,41 +217,6 @@ function loadBuildQueueSettings() {
     });
 }
 
-function cloneBuildTemplate(planetname, rowCount) {
-    const clonenode = document.getElementById("buildtemplate").cloneNode(true);
-    clonenode.removeAttribute("id");
-    clonenode.dataset.planet = planetname;
-
-    if (rowCount == 0) {
-        // add border to the top
-        clonenode.classList.add("builditemstart");
-    }
-
-    document.getElementById("buildqueue").appendChild(clonenode);
-}
-
-function changePlanetDisplayName(planetname) {
-    getPlanetRow(planetname).querySelector(".planetname").innerText = planetname;
-}
-
-// Gives each row its own radio group, defaults it to Neutral, and names every
-// input for screen readers (e.g. "Naboo: Rebel-Loyal")
-function setupPlanetInputs(planetname) {
-    getPlanetRow(planetname)
-        .querySelectorAll(".form-check-input")
-        .forEach((input) => {
-            input.setAttribute("aria-label", planetname + ": " + input.dataset.label);
-            if (input.type === "radio") {
-                input.name = planetname + "RadioOptions";
-                input.checked = input.dataset.choice === "radioneutral";
-            }
-        });
-}
-
-function hideBuildTemplate() {
-    document.getElementById("buildtemplate").classList.add("d-none");
-}
-
 function setDefaultBuildOptions(planetname, selection) {
     getPlanetRow(planetname)
         .querySelectorAll("[type=radio]")
@@ -201,117 +228,108 @@ function setDefaultBuildOptions(planetname, selection) {
         });
 }
 
-function moveBuildButton() {
-    // Move build button to bottom of list
-    document
-        .getElementById("buildqueue")
-        .appendChild(document.getElementById("buildbutton"));
+// What a system adds to the queue this round, by the variant's rules:
+// blockaded/sabotaged: nothing; Empire-loyal: all its units for the Empire;
+// subjugated (any loyalty): only its first unit, for the Empire; Rebel-loyal: all for the Rebels.
+function getBuilds(planetname, loyalty, isBlockaded, isSubjugated) {
+    const resources = getPlanetsBuildResources(planetname);
+    if (isBlockaded) return null;
+    if (loyalty === "radioempire") return { side: "emp", resources };
+    if (isSubjugated) return { side: "emp", resources: resources.slice(0, 1) };
+    if (loyalty === "radiorebel") return { side: "rebel", resources };
+    return null;
 }
 
-function createBuildQueue() {
-    resetBuildQueueCount();
+const BUILD_SIDES = [
+    ["emp", "Empire"],
+    ["rebel", "Rebels"],
+];
 
-    // The 'planetnames' array is arranged by groups of regions with a number of planets
-    // in each region
-    for (let regionCount = 0; regionCount < planetnames.length; regionCount++) {
-        let region = planetnames[regionCount];
-
-        for (let planetCount = 0; planetCount < region.length; planetCount++) {
-            let planetname = region[planetCount];
-            let resources = getPlanetsBuildResources(planetname);
-            let isBlockaded = false;
-            let isSubjugated = false;
-
-            let checks = getPlanetRow(planetname).getElementsByClassName(
-                "form-check-input"
-            );
-            for (let index = 0; index < checks.length; index++) {
-                // if Blockaded checkbox is checked don't add any of this planet's resources
-                if (checks[index].dataset.choice == "blockade" && checks[index].checked) {
-                    isBlockaded = true;
-                }
-
-                if (checks[index].dataset.choice == "subjugate" && checks[index].checked) {
-                    isSubjugated = true;
-                }
-
-                if (checks[index].checked == false) {
-                    continue;
-                }
-
-                updateBuildQueueCount(
-                    isBlockaded,
-                    isSubjugated,
-                    checks,
-                    index,
-                    resources
-                );
-            }
-        }
-    }
-}
-
-function updateBuildQueueCount(
-    isBlockaded,
-    isSubjugated,
-    checks,
-    index,
-    resources
-) {
-    let controlname = getControlName(checks, index, resources, isSubjugated);
-
-    if (controlname == "") {
-        return;
-    }
-
-    if (isBlockaded) {
-        return;
-    }
-
-    resources.forEach((resource) => {
-        // e.g. "build-emp-space-tri-2"
-        let resourceIcon = document.getElementById(
-            controlname + resource[0] + "-" + resource[1] + "-" + resource[2]
-        );
-        let count = parseInt(resourceIcon.innerText);
-        count++;
-        if (count > 0) {
-            resourceIcon.classList.remove("d-none");
-            resourceIcon.innerHTML = "";
-
-            const buildNumberDiv = document.createElement("div");
-            buildNumberDiv.setAttribute(
-                "class",
-                "build__number build__number-" + resource[1]
-            );
-            buildNumberDiv.append(count);
-            resourceIcon.append(buildNumberDiv);
-            // resourceIcon.innerText = count; // TODO: Add inner div as wrapper for number to position number correctly
-        }
+// The queue panel: per side, a row per build queue space with Ground and Space cells.
+// Each count chip has the id "build-<side>-<ground|space>-<tri|cir|squ>-<space>".
+function setupBuildSummary() {
+    const sides = document.getElementById("bqSides");
+    BUILD_SIDES.forEach(([side, name]) => {
+        let html = `<section class="bq-side bq-side--${side}">
+            <h6 class="bq-side__title"><span>${name}</span><span class="bq-side__total"><span id="bqTotal-${side}">0</span> <span id="bqUnits-${side}">units</span></span></h6>
+            <div class="bq-grid"><span></span><span class="bq-grid__head">Ground</span><span class="bq-grid__head">Space</span>`;
+        [1, 2, 3].forEach((slot) => {
+            html += `<span class="bq-grid__slot">Space ${slot}</span>`;
+            ["ground", "space"].forEach((kind) => {
+                html += `<div class="bq-cell">`;
+                ["tri", "cir", "squ"].forEach((shape) => {
+                    html += `<span class="bq-chip d-none" id="build-${side}-${kind}-${shape}-${slot}">` +
+                        `<span class="bq-shape bq-shape--${shape}" aria-hidden="true"></span>` +
+                        `<span class="bq-chip__n">0</span>` +
+                        `<span class="visually-hidden"> ${kind} units of ${UNIT_STRENGTH[shape]} strength</span></span>`;
+                });
+                html += `<span class="bq-none">Nothing</span></div>`;
+            });
+        });
+        sides.insertAdjacentHTML("beforeend", html + "</div></section>");
     });
 }
 
-function getControlName(checks, index, resources, isSubjugated) {
-    const selectedRadioButton = checks[index].dataset.choice;
+// Recounts the queue from the current choices and marks rows changed from the starting setup
+function updateBuildQueue() {
+    const counts = {};
+    const totals = { emp: 0, rebel: 0 };
+    let changed = 0;
 
-    if (selectedRadioButton == "radioempire") {
-        return "build-emp-";
-    }
+    planetnames.flat().forEach((planetname) => {
+        const row = getPlanetRow(planetname);
+        const isChecked = (choice) => row.querySelector(`[data-choice=${choice}]`).checked;
+        const loyalty = row.querySelector("[type=radio]:checked").dataset.choice;
+        const isBlockaded = isChecked("blockade");
+        const isSubjugated = isChecked("subjugate");
 
-    // Subjugated systems always build for the Empire
-    if (isSubjugated && selectedRadioButton.includes("radio")) {
-        if (resources.length === 2) {
-            resources.pop();
-        }
-        return "build-emp-";
-    }
+        const isChanged = isBlockaded || isSubjugated ||
+            loyalty !== (FIXED_LOYALTY[planetname] || "radioneutral");
+        row.classList.toggle("bq-row--changed", isChanged);
+        if (isChanged) changed++;
 
-    if (selectedRadioButton == "radiorebel") {
-        return "build-rebel-";
-    }
+        const builds = getBuilds(planetname, loyalty, isBlockaded, isSubjugated);
+        if (!builds) return;
+        builds.resources.forEach(([kind, shape, slot]) => {
+            const id = `build-${builds.side}-${kind}-${shape}-${slot}`;
+            counts[id] = (counts[id] || 0) + 1;
+            totals[builds.side]++;
+        });
+    });
 
-    return "";
+    document.querySelectorAll("#bqSides .bq-chip").forEach((chip) => {
+        const count = counts[chip.id] || 0;
+        chip.classList.toggle("d-none", count === 0);
+        chip.querySelector(".bq-chip__n").textContent = count;
+    });
+    document.querySelectorAll("#bqSides .bq-cell").forEach((cell) => {
+        cell.querySelector(".bq-none").classList.toggle("d-none", !!cell.querySelector(".bq-chip:not(.d-none)"));
+    });
+
+    BUILD_SIDES.forEach(([side]) => {
+        document.getElementById("bqTotal-" + side).textContent = totals[side];
+        document.getElementById("bqUnits-" + side).textContent = totals[side] === 1 ? "unit" : "units";
+    });
+    document.getElementById("bqEmpireTotal").textContent = totals.emp;
+    document.getElementById("bqRebelTotal").textContent = totals.rebel;
+    document.getElementById("bqChanged").textContent =
+        changed === 0 ? "No changes from the starting setup" :
+            changed + (changed === 1 ? " system changed" : " systems changed");
 }
+
+// Back to the starting setup: nothing blockaded or subjugated, every system neutral
+// except the fixed ones
+function resetBuildQueueChoices() {
+    planetnames.flat().forEach((planetname) => {
+        getPlanetRow(planetname).querySelectorAll(".form-check-input").forEach((input) => {
+            if (input.disabled) return;
+            input.checked = input.dataset.choice === "radioneutral";
+        });
+    });
+    saveBuildQueueSettings();
+    updateBuildQueue();
+}
+
 
 function getPlanetsBuildResources(planetname) {
     // Each planet can have one or two resources that it produces
@@ -394,13 +412,6 @@ function getPlanetsBuildResources(planetname) {
     }
 }
 
-function resetBuildQueueCount() {
-    document.querySelectorAll("[id^='build-']").forEach((element) => {
-        element.innerHTML = 0;
-        element.classList.add("d-none");
-    });
-}
-
 // ---------- Appearance (light / dark) ----------
 // The choice is "auto" (follow the device), "light" or "dark", saved under THEME_KEY.
 // A script in index.html's <head> applies it before the page draws; this keeps it
@@ -451,19 +462,16 @@ function resetGame() {
 }
 
 function searchCardList() {
-    const searchText = document.getElementById("searchbar");
+    // Matches the card name or its effect
+    const query = document.getElementById("searchbar").value.trim().toUpperCase();
+    let shown = 0;
 
-    const collapseElementList = [].slice.call(
-        document.querySelectorAll(".cardlist")
-    );
-
-    collapseElementList.forEach((row) => {
-        if (row.title.toUpperCase().includes(searchText.value.toUpperCase())) {
-            row.classList.remove("d-none");
-        } else {
-            row.classList.add("d-none");
-        }
+    document.querySelectorAll(".cardlist").forEach((row) => {
+        const match = row.textContent.toUpperCase().includes(query);
+        row.classList.toggle("d-none", !match);
+        if (match) shown++;
     });
+    document.getElementById("cardlistEmpty").classList.toggle("d-none", shown > 0);
 }
 
 // Each settings switch swaps a block of rule text: [shown when ON, shown when OFF]
@@ -533,9 +541,24 @@ document.querySelectorAll(".planetbtn").forEach((planetbutton) => {
     });
 });
 
+// Count, progress bar, and (once 7 are found) the Rebel Base named and its card marked
 function updateNumberOfSelectedSystems() {
-    document.getElementById("numselectedsystems").innerText =
-        numSelectedSystems;
+    document.getElementById("numselectedsystems").innerText = numSelectedSystems;
+
+    const progress = document.getElementById("probeProgress");
+    progress.setAttribute("aria-valuenow", numSelectedSystems);
+    progress.querySelector(".progress-bar").style.width = (numSelectedSystems / 7) * 100 + "%";
+
+    const found = numSelectedSystems >= 7;
+    const baseName = found ? GetRebelBaseName() : null;
+    document.getElementById("probeStatus").classList.toggle("probe-status--found", found);
+    const baseText = document.getElementById("probeBase");
+    baseText.classList.toggle("d-none", !baseName);
+    baseText.textContent = baseName ? "Rebel Base: " + baseName : "";
+
+    document.querySelectorAll(".planetbtn").forEach((planetbutton) => {
+        planetbutton.nextElementSibling.classList.toggle("planetlabel--base", planetbutton.title === baseName);
+    });
 }
 
 function GetRebelBaseName() {
@@ -585,6 +608,22 @@ function changeRound() {
 function updateRoundNumber(roundnumber) {
     document.getElementById("roundnumber").innerHTML = roundnumber;
 }
+
+// The round tracker has no backdrop (so the rules stay readable and scrollable beside it),
+// which means Bootstrap won't close it on an outside click: close it here instead.
+// Clicks inside it, on its own button (which toggles it) and in pop-ups leave it open.
+document.addEventListener("click", (event) => {
+    const panel = document.getElementById("roundtracker");
+    if (!panel.classList.contains("show")) return;
+    if (
+        panel.contains(event.target) ||
+        event.target.closest("[data-bs-target='#roundtracker']") ||
+        event.target.closest(".modal")
+    ) {
+        return;
+    }
+    bootstrap.Offcanvas.getOrCreateInstance(panel).hide();
+});
 
 function checkIfRebelRepLessThan5(currentRoundNumber) {
     if (getRebelRep() - currentRoundNumber <= 5) {
