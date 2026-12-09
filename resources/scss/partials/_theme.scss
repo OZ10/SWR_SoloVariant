@@ -49,8 +49,10 @@
     --swr-tab-color: #a99fa2;
     --swr-icon-button: #efe9eb;
     --swr-icon-button-hover: #332c2f;
-    --swr-variant-bg: #332c2f;
-    --swr-variant-color: #d9d2d4;
+    // Maroon tint, not a surface grey, so expansion/variant boxes stand apart from
+    // the rule boxes they sit in (surface-3 is #332c2f)
+    --swr-variant-bg: #3d1f29;
+    --swr-variant-color: #efe9eb;
     --swr-round-past: #332c2f;
 
     // Bootstrap components (modals, settings panel, form controls)
@@ -73,6 +75,11 @@
         --bs-list-group-active-color: #ffffff;
         --bs-list-group-active-bg: #8c1236;
         --bs-list-group-active-border-color: #8c1236;
+    }
+
+    // Expansion/variant boxes (see .variant in index.scss): rose edge marks them as callouts
+    .variant {
+        border-left: 3px solid var(--swr-brand);
     }
 
     // Buttons are compiled from the dark maroon; brighten them so they read on dark

@@ -11901,8 +11901,8 @@ textarea.form-control-lg {
   --swr-tab-color: #a99fa2;
   --swr-icon-button: #efe9eb;
   --swr-icon-button-hover: #332c2f;
-  --swr-variant-bg: #332c2f;
-  --swr-variant-color: #d9d2d4;
+  --swr-variant-bg: #3d1f29;
+  --swr-variant-color: #efe9eb;
   --swr-round-past: #332c2f;
   --bs-body-bg: #151214;
   --bs-body-color: #d9d2d4;
@@ -11922,6 +11922,9 @@ textarea.form-control-lg {
   --bs-list-group-active-color: #ffffff;
   --bs-list-group-active-bg: #8c1236;
   --bs-list-group-active-border-color: #8c1236;
+}
+[data-bs-theme=dark] .variant {
+  border-left: 3px solid var(--swr-brand);
 }
 [data-bs-theme=dark] .btn-primary {
   --bs-btn-bg: #8c1236;
