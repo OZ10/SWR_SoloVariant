@@ -41,5 +41,6 @@ npm test             # run all browser tests (Edge on Windows, Chrome elsewhere)
 - **Visual checks:** run `npm run snap -- before`, make your change, run `npm run snap -- after`, then run `npm run diff -- before after`. This lists how much each view changed. Screenshots go to `tests/output/screens/`.
 - **Offline support:** when you add or remove a file the app loads, update `PRECACHE_URLS` in `service-worker.js` and bump `CACHE_VERSION`. `npm test` fails if a file the page loads isn't cached.
 - **Colours and dark mode:** the app's colours are CSS variables with light and dark values in `resources/scss/partials/_theme.scss`. Use those variables, not fixed colours, in new styles so both themes work. `npm run snap` captures every view in both themes.
+- **Version number:** shown at the bottom of the Settings panel. Update it in `index.html` (`id="appVersion"`) to match the commit, in the `ddmmyy.nn` format.
 - **App icon:** edit `resources/images/manifest/icon.svg`, then run `npm run icons`. This writes the manifest PNGs (including the maskable versions), `apple-touch-icon.png` and `favicon.ico`.
 - **Sass:** use `npm run css`, which uses Dart Sass. Bootstrap 5.3 doesn't build with older compilers.

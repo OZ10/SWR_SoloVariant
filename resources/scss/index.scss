@@ -42,8 +42,7 @@ body {
 }
 
 
-// Full-height column so the footer sits at the bottom of short pages and after
-// the content on long ones (it used to be pinned over the content on phones)
+// Page column below the fixed header
 .main {
     display: flex;
     flex-direction: column;
@@ -82,6 +81,24 @@ body {
     @include font-size-pxem(16px);
 }
 
+// App icon beside the title; one line-height tall so the header doesn't grow
+.mainheader__logo {
+    height: 1.5em;
+    width: 1.5em;
+    align-self: center;
+    flex: none;
+}
+
+.settings-logo {
+    height: 1.25em;
+    width: 1.25em;
+}
+
+.app-version {
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color);
+}
+
 @include breakpoint(sm) {
     .mainheader {
         @include font-size-pxem(20px);
@@ -100,10 +117,18 @@ body {
     }
 }
 
-#footer {
-    background-color: var(--swr-header-bg);
-    margin-top: auto;
-    font-size: smaller;
+// Credits at the bottom of the Settings panel (formerly the page footer)
+.settings-about {
+    padding-top: 1.5rem;
+    font-size: 0.85rem;
+
+    li + li {
+        margin-top: 0.35rem;
+    }
+
+    a {
+        color: var(--swr-brand);
+    }
 }
 
 a {
@@ -133,73 +158,125 @@ a:hover {
     @extend .paraseparator;
 }
 
-.planetlabel:hover {
-    transition-duration: 0.3s;
-    transform: scale(1.05);
+// Remote Systems: one card per system, black & white until its probe card is found.
+// The colour image sits under the b&w one so it is already loaded when the card is ticked.
+$remote-systems: dagobah Dagobah, dantooine Dantooine, dathomir Dathomir, endor Endor,
+    hoth Hoth, ilum Ilum, tatooine Tatooine, yavin Yavin;
+
+@each $id, $name in $remote-systems {
+    ##{$id} {
+        background-image: url(../images/SWR_#{$name}_bw.png), url(../images/SWR_#{$name}.png);
+    }
+
+    :checked + ##{$id} {
+        background-image: url(../images/SWR_#{$name}.png);
+    }
 }
 
-#dagobah:before {
-    content: url(../images/SWR_Dagobah_bw.png);
+.planet-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 122px)); // 4 x 2 on phones and tablets
+    justify-content: center;
+    gap: 8px;
+    margin: 0.75rem 0 1rem;
 }
 
-:checked+#dagobah:before {
-    content: url(../images/SWR_Dagobah.png);
+@include breakpoint(lg) {
+    .planet-grid {
+        grid-template-columns: repeat(8, minmax(0, 122px)); // one row
+    }
 }
 
-#dantooine:before {
-    content: url(../images/SWR_Dantooine_bw.png);
+.planetlabel {
+    position: relative;
+    aspect-ratio: 122 / 189; // card artwork size
+    background-size: cover;
+    background-repeat: no-repeat;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
 }
 
-:checked+#dantooine:before {
-    content: url(../images/SWR_Dantooine.png);
+// Zoom on hover only where there is a real pointer (it sticks after a tap on phones)
+@media (hover: hover) {
+    .planetlabel:hover {
+        transform: scale(1.05);
+    }
 }
 
-#dathomir:before {
-    content: url(../images/SWR_Dathomir_bw.png);
+.planetbtn:focus-visible + .planetlabel {
+    outline: 3px solid var(--swr-brand);
+    outline-offset: 3px;
 }
 
-:checked+#dathomir:before {
-    content: url(../images/SWR_Dathomir.png);
+// Found: a tick badge, so the state doesn't rely on colour alone
+.planetbtn:checked + .planetlabel::after {
+    content: "\2713";
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: var(--swr-popup-header-bg);
+    color: #ffffff;
+    border: 2px solid var(--swr-surface-1);
+    font: 700 14px/20px sans-serif;
+    text-align: center;
 }
 
-#endor:before {
-    content: url(../images/SWR_Endor_bw.png);
+// The one system left once 7 are found: the Rebel Base
+.planetlabel--base {
+    box-shadow: 0 0 0 3px var(--swr-rebel), 0 0 14px 2px var(--swr-rebel);
 }
 
-:checked+#endor:before {
-    content: url(../images/SWR_Endor.png);
+.probe-status {
+    padding: 0.25rem 0.5rem 0;
+
+    .progress {
+        height: 8px;
+        background-color: var(--swr-surface-3);
+    }
+
+    .progress-bar {
+        background-color: var(--swr-brand);
+        transition: width 0.3s;
+    }
 }
 
-#hoth:before {
-    content: url(../images/SWR_Hoth_bw.png);
+.probe-status__text {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    margin-bottom: 0.4rem;
 }
 
-:checked+#hoth:before {
-    content: url(../images/SWR_Hoth.png);
+.probe-status__base {
+    font-family: $sw-font;
+    font-weight: 700;
+    color: var(--swr-rebel);
 }
 
-#ilum:before {
-    content: url(../images/SWR_Ilum_bw.png);
+.probe-status--found .progress-bar {
+    background-color: var(--swr-rebel);
 }
 
-:checked+#ilum:before {
-    content: url(../images/SWR_Ilum.png);
+.probe-hint {
+    margin: 0.5rem 0.5rem 0;
+    font-size: 0.875rem;
+    color: var(--bs-secondary-color);
 }
 
-#tatooine:before {
-    content: url(../images/SWR_Tatooine_bw.png);
-}
+.probe-rules {
+    margin: 0;
+    padding: 0.75rem 0.5rem 0 1.75rem;
+    border-top: 1px solid var(--swr-border);
+    font-size: 0.875rem;
 
-:checked+#tatooine:before {
-    content: url(../images/SWR_Tatooine.png);
-}
-
-#yavin:before {
-    content: url(../images/SWR_Yavin_bw.png);
-}
-
-:checked+#yavin:before {
-    content: url(../images/SWR_Yavin.png);
+    li + li {
+        margin-top: 0.35rem;
+    }
 }
 
 .variant {
@@ -216,43 +293,109 @@ a:hover {
 }
 
 // Hack that needs sorting. Styles grid on Empire’s Card Decision Making List
-#row1 div[class^=col] {
-    border-style: solid;
-    border-color: var(--swr-border);
-    border-width: 1px;
-    background-color: var(--swr-surface-2);
-    padding: 5px;
+// Empire's Card Decision List: card name | what the Empire does with it
+.cardlist {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--swr-border);
+
+    > div:first-child {
+        font-weight: 600;
+        color: var(--swr-brand);
+    }
 }
 
-.builditemstart {
-    border-top: solid 1px;
-    border-color: $calloutbackground3;
-    padding-top: 10px;
+// Search box pinned to the top of the scrolling list
+.cardlist-search {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 1rem 0 0.75rem;
+    background-color: var(--bs-modal-bg);
+
+    .material-icons {
+        position: absolute;
+        left: 0.75rem;
+        top: 50%;
+        transform: translateY(-30%);
+        color: var(--bs-secondary-color);
+        pointer-events: none;
+    }
+
+    .form-control {
+        padding-left: 2.5rem;
+    }
 }
 
-#buildheader {
-    background-color: $calloutbackground1;
-    height: 40px;
-    margin: 0 1px;
+.cardlist-empty {
+    padding: 1rem 0;
+    color: var(--bs-secondary-color);
 }
 
-.planetname {
-    @include font-size-pxem(14px);
+// Pop-ups and side panels: maroon header with white Goldman title
+.modal-content {
+    border: 0;
+    overflow: hidden;
+    box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.35);
 }
 
-div[id*=ground] {
-    background-color: $buildGround;
+.modal-header,
+#options .offcanvas-header,
+#roundtracker .offcanvas-header {
+    background-color: var(--swr-popup-header-bg);
+    color: #ffffff;
+    border-bottom: 0;
+
+    .modal-title,
+    .offcanvas-title {
+        font-family: $sw-font;
+        font-weight: 700;
+        color: #ffffff;
+    }
+
+    // Bootstrap's ✕ is drawn black; turn it white in both themes
+    .btn-close {
+        filter: invert(1) grayscale(100%) brightness(200%);
+        opacity: 0.85;
+
+        &:hover {
+            opacity: 1;
+        }
+    }
 }
 
-div[id*=space] {
-    background-color: $buildSpace;
+// The round tracker panel is only 120px wide
+#roundtracker .offcanvas-header {
+    justify-content: center;
+    padding: 0.75rem 0.5rem;
+
+    .offcanvas-title {
+        font-size: 0.95rem;
+        text-align: center;
+    }
 }
 
-.buildrowheader {
-    line-height: 30px;
-    padding: 5px;
-    margin: 5px 0;
-    background-color: $calloutbackground3;
+.modal-body p:last-child {
+    margin-bottom: 0;
+}
+
+.modal-footer {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.strength-list {
+    list-style: none;
+    padding-left: 0;
+    margin: 0;
+
+    li {
+        padding: 0.25rem 0;
+    }
+
+    svg {
+        margin-right: 0.4rem;
+        vertical-align: -1px;
+    }
 }
 
 .swg-galemp,
@@ -265,74 +408,448 @@ div[id*=space] {
     color: $rebelcolour
 }
 
-.buildrow {
-    line-height: 50px;
-    padding: 2px 0;
-    margin: 1px 0;
-    background-color: $calloutbackground2;
-}
+// ---------- Build Queue ----------
+// Systems list beside the live queue (large screens); on phones the queue is a
+// bottom sheet opened from a bar pinned to the bottom of the screen.
 
-.buildrowrebel {
-    @extend .buildrow;
-    border-left: 3px solid $rebelcolour;
-}
-
-.buildrowempire {
-    @extend .buildrow;
-    border-left: 3px solid $empirecolour;
-}
-
-#buildbutton {
+.bq-layout {
     display: flex;
-    justify-content: center;
+    align-items: flex-start;
+    gap: 1.5rem;
 }
 
+.bq-list {
+    flex: 1 1 auto;
+    min-width: 0;
+}
 
+.bq-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
 
+    h5 {
+        margin: 0;
+    }
+}
 
-.circle {
-    width: 40px;
-    height: 40px;
-    line-height: 40px;
+.bq-toolbar__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+}
+
+.bq-intro {
+    margin: 0.5rem 8px 0.75rem;
+    font-size: 0.875rem;
+    color: var(--bs-secondary-color);
+}
+
+.bq-region {
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--swr-border);
+
+    &:last-child {
+        border-bottom: 0;
+    }
+}
+
+.bq-region__title {
+    margin: 0.75rem 10px 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color);
+}
+
+.bq-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto 15rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 10px;
+    border-radius: 8px;
+}
+
+.bq-row--changed {
+    background-color: var(--swr-bq-changed);
+    box-shadow: inset 3px 0 0 var(--swr-brand);
+}
+
+.bq-row__name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.5rem;
+    min-width: 0;
+}
+
+.planetname {
+    font-weight: 600;
+    color: var(--swr-link);
+}
+
+.bq-tag {
+    display: none;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--swr-brand);
+
+    .bq-row--changed & {
+        display: inline;
+    }
+}
+
+.bq-prod {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    width: 100%;
+    margin-top: 3px;
+}
+
+.bq-prod__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background-color: var(--swr-surface-2);
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+}
+
+// Unit shapes: triangle, circle and square = 1, 2 and 3 strength
+.bq-shape {
+    display: inline-block;
+    width: 0.65em;
+    height: 0.65em;
+    background-color: currentColor;
+}
+
+.bq-shape--tri {
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.bq-shape--cir {
     border-radius: 50%;
-    color: #fff;
-    text-align: center;
-    margin: 5px;
 }
 
-.square {
-    width: 40px;
+.bq-shape--squ {
+    border-radius: 1px;
+}
+
+// Controls: the real checkbox/radio covers its button (invisibly), so clicks, keyboard
+// focus, saving and screen readers all use the native input
+.bq-choice {
+    position: relative;
+    display: block;
+
+    .form-check-input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+        z-index: 1;
+
+        &:disabled {
+            cursor: default;
+        }
+    }
+}
+
+.bq-face {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     height: 40px;
-    color: #fff;
-    line-height: 40px;
-    text-align: center;
-    margin: 5px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 0.15s, color 0.15s;
 }
 
-.trianglebase {
-    border-left-color: transparent;
-    border-right-color: transparent;
-    border-top-color: transparent;
-    background-color: transparent !important;
-    border-style: solid;
-    border-width: 0px 20px 40px 20px;
-    height: 40px;
-    width: 40px;
-    padding: 0;
-    color: #fff;
-    line-height: 50px;
-    text-align: center;
-    margin: 5px;
+.bq-choice .form-check-input:focus-visible ~ .bq-face {
+    outline: 3px solid var(--swr-brand);
+    outline-offset: 2px;
+    position: relative;
+    z-index: 2;
 }
 
-.triangle[id*=ground] {
-    border-bottom-color: $buildGround;
-    @extend .trianglebase;
+.bq-short {
+    display: none;
 }
 
-.triangle[id*=space] {
-    border-bottom-color: $buildSpace;
-    @extend .trianglebase;
+// Blockaded / Subjugated toggles
+.bq-tog .bq-face {
+    padding: 0 12px;
+    border: 1px solid var(--swr-border);
+    border-radius: 20px;
+    background-color: var(--bs-body-bg);
+    color: var(--swr-text);
+
+    svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.2;
+    }
+}
+
+.bq-tog .form-check-input:checked ~ .bq-face {
+    border-color: var(--swr-popup-header-bg);
+    background-color: var(--swr-popup-header-bg);
+    color: #ffffff;
+}
+
+// Loyalty: Empire · Neutral · Rebel
+.bq-seg {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 1px solid var(--swr-border);
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: var(--bs-body-bg);
+
+    .bq-choice + .bq-choice {
+        border-left: 1px solid var(--swr-border);
+    }
+
+    .bq-face {
+        color: var(--swr-text);
+    }
+
+    .form-check-input:disabled ~ .bq-face {
+        opacity: 0.55;
+    }
+
+    .form-check-input:disabled:checked ~ .bq-face {
+        opacity: 0.8;
+    }
+}
+
+.bq-seg__empire .form-check-input:checked ~ .bq-face {
+    background-color: var(--swr-bq-empire);
+    color: #ffffff;
+}
+
+.bq-seg__neutral .form-check-input:checked ~ .bq-face {
+    background-color: var(--swr-bq-neutral);
+    color: #ffffff;
+}
+
+.bq-seg__rebel .form-check-input:checked ~ .bq-face {
+    background-color: var(--swr-bq-rebel);
+    color: #ffffff;
+}
+
+// The queue panel
+.bq-summary {
+    border-radius: 12px;
+    overflow: hidden;
+    background-color: var(--bs-body-bg);
+}
+
+.bq-summary__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    background-color: var(--swr-popup-header-bg);
+    color: #ffffff;
+
+    h5 {
+        margin: 0;
+        font-family: $sw-font;
+        font-weight: 700;
+    }
+
+    .btn-close {
+        filter: invert(1) grayscale(100%) brightness(200%);
+    }
+}
+
+.bq-summary__body {
+    padding: 0.75rem 1rem 1rem;
+    overflow-y: auto;
+}
+
+.bq-side + .bq-side {
+    margin-top: 1rem;
+}
+
+.bq-side__title {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 0 0 0.25rem;
+    font-weight: 700;
+    color: var(--bq-side-colour);
+
+    > span:first-child {
+        font-family: $sw-font;
+    }
+}
+
+.bq-side__total {
+    font-size: 0.8125rem;
+}
+
+.bq-side--emp {
+    --bq-side-colour: var(--swr-bq-empire-text);
+    --bq-side-tint: var(--swr-bq-empire-tint);
+}
+
+.bq-side--rebel {
+    --bq-side-colour: var(--swr-bq-rebel-text);
+    --bq-side-tint: var(--swr-bq-rebel-tint);
+}
+
+.bq-grid {
+    display: grid;
+    grid-template-columns: 4.25rem minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 0.5rem;
+    align-items: center;
+    font-size: 0.8125rem;
+}
+
+.bq-grid__head {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+}
+
+.bq-grid__slot,
+.bq-cell {
+    min-height: 2.25rem;
+    padding: 0.35rem 0;
+    border-top: 1px solid var(--swr-border);
+}
+
+.bq-grid__slot {
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+}
+
+.bq-cell {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+.bq-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 7px;
+    border-radius: 12px;
+    background-color: var(--bq-side-tint);
+    color: var(--bq-side-colour);
+    font-weight: 700;
+}
+
+.bq-chip__n::before {
+    content: "\00d7";
+}
+
+.bq-none {
+    color: var(--bs-secondary-color);
+    opacity: 0.7;
+}
+
+.bq-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.9rem;
+    margin: 0.75rem 0 0;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--swr-border);
+    font-size: 0.75rem;
+    color: var(--bs-secondary-color);
+}
+
+// Phones: bar pinned to the bottom of the screen with the totals
+.bq-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1020;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.6rem 0.75rem;
+    background-color: var(--bs-body-bg);
+    border-top: 1px solid var(--swr-border);
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.1);
+    font-size: 0.875rem;
+}
+
+.bq-bar__empire {
+    color: var(--swr-bq-empire-text);
+}
+
+.bq-bar__rebel {
+    color: var(--swr-bq-rebel-text);
+}
+
+@media (max-width: 991.98px) {
+    // Room for the pinned bar under the last row
+    #list-build-steps {
+        padding-bottom: 4.5rem;
+    }
+
+    .bq-summary.offcanvas-lg {
+        max-height: 80vh;
+        height: auto;
+        border-radius: 12px 12px 0 0;
+    }
+}
+
+@include breakpoint(lg) {
+    .bq-summary {
+        flex: 0 0 21rem;
+        position: sticky;
+        top: 100px; // below the fixed header
+        border: 1px solid var(--swr-border);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    }
+}
+
+// Narrow screens: icon-only toggles and E/N/R loyalty
+@media (max-width: 575.98px) {
+    .bq-row {
+        grid-template-columns: minmax(0, 1fr) 40px 40px 7.5rem;
+        gap: 6px;
+        padding: 0.35rem 6px;
+    }
+
+    .bq-tog .bq-face {
+        width: 40px;
+        padding: 0;
+    }
+
+    .bq-long {
+        display: none;
+    }
+
+    .bq-short {
+        display: inline;
+    }
 }
 
 //  Round styles
@@ -382,26 +899,6 @@ input[id^=round]:disabled+label {
 
 .fs-7 {
     font-size: small;
-}
-
-.build {
-    position: relative;
-}
-
-.build__number {
-    position: absolute;
-}
-
-.build__number-squ {
-    right: 15px;
-}
-
-.build__number-tri {
-    right: -4px;
-}
-
-.build__number-cir {
-    right: 16px;
 }
 
 /* Callouts */

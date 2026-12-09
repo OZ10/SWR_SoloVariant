@@ -30,13 +30,14 @@
     <body>
         <div class="offcanvas offcanvas-start" tabindex="-1" id="options">
             <div class="offcanvas-header">
-                <h3 class="offcanvas-title maincolour" id="offcanvasLabel">
+                <h3 class="offcanvas-title maincolour d-flex align-items-center gap-2" id="offcanvasLabel">
+                    <img class="settings-logo" src="resources/images/manifest/icon.svg" alt="" aria-hidden="true">
                     Settings
                 </h3>
                 <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close">
                 </button>
             </div>
-            <div class="offcanvas-body">
+            <div class="offcanvas-body d-flex flex-column">
                 <p>
                     The settings available here allow you to modify which
                     components / rules you want this variant to use. Changes
@@ -112,6 +113,33 @@
                         title="If this variant is activated the player throws a D6 in the Assignment phase after choosing missions. The empire is only going to activate the Assignment Action Card for 4-6.">
                         Assignment Action Card Variant
                     </label>
+                </div>
+
+                <!-- Credits (was the page footer) and version, pinned to the bottom of the panel -->
+                <div class="settings-about mt-auto" id="credits">
+                    <h6 class="sidebarsubheader">
+                        About
+                        <span class="material-icons" style="font-size: large" aria-hidden="true">info</span>
+                    </h6>
+                    <ul class="list-unstyled">
+                        <li>
+                            <strong>Solo variant by</strong>
+                            <a href="https://boardgamegeek.com/user/Elad" target="_blank" rel="noopener">Dale Buonocore</a>
+                            (<a href="https://boardgamegeek.com/thread/1697801/solitaire-variant-empire-attacks-revised-version-1/page/1" target="_blank" rel="noopener">BGG thread</a>)
+                        </li>
+                        <li>
+                            <strong>App by</strong>
+                            <a href="https://boardgamegeek.com/user/OZ10" target="_blank" rel="noopener">OZ10</a>,
+                            with additional design by
+                            <a href="https://boardgamegeek.com/user/Vortilion" target="_blank" rel="noopener">Vortilion</a>
+                        </li>
+                        <li>
+                            <strong>Star Wars icons:</strong>
+                            <a href="http://starwarsglyphicons.com/" target="_blank" rel="noopener">Star Wars Glyph Icons</a>
+                        </li>
+                    </ul>
+                    <!-- App version: bump with each release (format ddmmyy.nn, matching the commit) -->
+                    <p class="app-version mb-0" id="appVersion">Version 091226.04</p>
                 </div>
             </div>
         </div>
@@ -203,6 +231,8 @@
                     <button type="button" class="mainheader__navbutton me-3 btnNoBackground" data-bs-toggle="offcanvas" data-bs-target="#options">
                         <span class="material-icons align-middle icon-medium" data-bs-target="#options">menu</span>
                     </button>
+                    <!-- Hidden below md: on phones it would push the title onto a second line -->
+                    <img class="mainheader__logo me-2 d-none d-md-block" src="resources/images/manifest/icon.svg" alt="" aria-hidden="true">
                     <div class="mainheader__headline flex-fill">
                         <div class="d-flex flex-column flex-sm-row">
                             <div class="font-bold me-3" id="fulltitle">
@@ -1296,113 +1326,144 @@
 
                             <!-- Build Steps -->
                             <section class="tab-pane" id="list-build-steps" role="tabpanel" aria-labelledby="list-build-list">
-                                <div class="callout">
-                                    <div class="container-flex" id="buildqueue">
-                                        <div class="row sticky-top align-items-center" id="buildheader">
-                                            <div class="col-3"></div>
-                                            <div class="col-1 swg swg-lightsabers swg-lg d-flex justify-content-center" data-bs-toggle="tooltip"
-                                                data-bs-placement="bottom" title="Blockaded/Sabotaged"></div>
-                                            <div class="col-1 swg swg-stormtrooper swg-lg d-flex justify-content-center" data-bs-toggle="tooltip"
-                                                data-bs-placement="bottom" title="Subjugated"></div>
-                                            <div class="col-1 swg swg-galemp swg-lg d-flex justify-content-center" data-bs-toggle="tooltip"
-                                                data-bs-placement="bottom" title="Empire-Loyal"></div>
-                                            <!-- <div class="col-1 swg swg-stormtrooper swg-lg d-flex justify-content-center" data-bs-toggle="tooltip" data-bs-placement="bottom"
-                            title="Subjugated"></div> -->
-                                            <div class="col-1 swg swg-galsenate swg-lg d-flex justify-content-center" data-bs-toggle="tooltip"
-                                                data-bs-placement="bottom" title="Neutral"></div>
-                                            <div class="col-1 swg swg-reball swg-lg d-flex justify-content-center" data-bs-toggle="tooltip"
-                                                data-bs-placement="bottom" title="Rebel-Loyal"></div>
-                                            <!-- <div class="col-1 swg swg-stormtrooper-3 swg-lg d-flex justify-content-center" data-bs-toggle="tooltip"
-                            data-bs-placement="bottom" title="Rebel-Loyal-Subjugated"></div> -->
+                                <div class="bq-layout">
+                                    <div class="callout bq-list">
+                                        <div class="bq-toolbar">
+                                            <h5>Build Queue</h5>
+                                            <div class="bq-toolbar__actions">
+                                                <span id="bqChanged" aria-live="polite">No changes from the starting setup</span>
+                                                <button type="button" class="btn btn-outline-primary btn-sm" id="bqReset">Reset to default</button>
+                                            </div>
                                         </div>
-                                        <div class="row my-3 mx-1" id="buildtemplate">
-                                            <div class="col-3">
-                                                <div class="planetname">
-                                                    BuildTemplate
-                                                </div>
-                                            </div>
-                                            <div class="col-1 d-flex justify-content-center">
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" data-choice="blockade" data-label="Blockaded/Sabotaged">
-                                                </div>
-                                            </div>
-                                            <div class="col-1 d-flex justify-content-center">
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" data-choice="subjugate" data-label="Subjugated">
-                                                </div>
-                                            </div>
-                                            <div class="col-1">
-                                                <div class="form-check d-flex justify-content-center">
-                                                    <input class="form-check-input" type="radio" data-choice="radioempire" data-label="Empire-Loyal" name="RadioOptions" value="empire">
-                                                </div>
-                                            </div>
+                                        <p class="bq-intro">
+                                            Set each system's loyalty. Blockaded systems build nothing.
+                                            Subjugated systems build their first unit for the Empire.
+                                            The queue updates as you go.
+                                        </p>
+                                        <!-- Rows are made from #buildtemplate by setupBuildQueue() in main.js, grouped by region -->
+                                        <div id="buildqueue"></div>
+                                    </div>
 
-                                            <div class="col-1">
-                                                <div class="form-check d-flex justify-content-center">
-                                                    <input class="form-check-input" type="radio" data-choice="radioneutral" data-label="Neutral" name="RadioOptions" value="Neutral">
-                                                </div>
-                                            </div>
-                                            <div class="col-1">
-                                                <div class="form-check d-flex justify-content-center">
-                                                    <input class="form-check-input" type="radio" data-choice="radiorebel" data-label="Rebel-Loyal" name="RadioOptions" value="Rebel">
-                                                </div>
-                                            </div>
+                                    <!-- The queue: a side panel on large screens, a bottom sheet on phones -->
+                                    <aside class="offcanvas-lg offcanvas-bottom bq-summary" id="buildsummary" tabindex="-1" aria-labelledby="buildsummaryLabel">
+                                        <div class="bq-summary__header">
+                                            <h5 id="buildsummaryLabel">This round's builds</h5>
+                                            <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#buildsummary" aria-label="Close"></button>
                                         </div>
-                                        <div class="row" id="buildbutton">
-                                            <button class="btn btn-secondary" style="width: 50%" data-bs-toggle="modal" data-bs-target="#buildqueuelist"
-                                                onclick="createBuildQueue()">
-                                                Build!
-                                            </button>
+                                        <div class="bq-summary__body">
+                                            <!-- One block per side, filled in by setupBuildSummary() in main.js -->
+                                            <div id="bqSides"></div>
+                                            <p class="bq-key">
+                                                <span><span class="bq-shape bq-shape--tri" aria-hidden="true"></span> 1 strength</span>
+                                                <span><span class="bq-shape bq-shape--cir" aria-hidden="true"></span> 2 strength</span>
+                                                <span><span class="bq-shape bq-shape--squ" aria-hidden="true"></span> 3 strength</span>
+                                                <span>Space = build queue space</span>
+                                            </p>
+                                        </div>
+                                    </aside>
+                                </div>
+
+                                <!-- Phones: totals pinned to the bottom, opens the queue -->
+                                <div class="bq-bar d-lg-none">
+                                    <span><strong class="bq-bar__empire">Empire <span id="bqEmpireTotal">0</span></strong> · <strong class="bq-bar__rebel">Rebels <span id="bqRebelTotal">0</span></strong> units</span>
+                                    <button type="button" class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#buildsummary" aria-controls="buildsummary">View queue</button>
+                                </div>
+
+                                <template id="buildtemplate">
+                                    <div class="bq-row">
+                                        <div class="bq-row__name">
+                                            <span class="planetname"></span>
+                                            <span class="bq-tag">Changed</span>
+                                            <span class="bq-prod"></span>
+                                        </div>
+                                        <label class="bq-choice bq-tog">
+                                            <input class="form-check-input" type="checkbox" data-choice="blockade" data-label="Blockaded/Sabotaged">
+                                            <span class="bq-face">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></svg>
+                                                <span class="bq-long">Blockaded</span>
+                                            </span>
+                                        </label>
+                                        <label class="bq-choice bq-tog">
+                                            <input class="form-check-input" type="checkbox" data-choice="subjugate" data-label="Subjugated">
+                                            <span class="bq-face">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                                                <span class="bq-long">Subjugated</span>
+                                            </span>
+                                        </label>
+                                        <div class="bq-seg" role="radiogroup">
+                                            <label class="bq-choice bq-seg__empire">
+                                                <input class="form-check-input" type="radio" data-choice="radioempire" data-label="Empire-Loyal" value="empire">
+                                                <span class="bq-face"><span class="bq-long">Empire</span><span class="bq-short" aria-hidden="true">E</span></span>
+                                            </label>
+                                            <label class="bq-choice bq-seg__neutral">
+                                                <input class="form-check-input" type="radio" data-choice="radioneutral" data-label="Neutral" value="neutral">
+                                                <span class="bq-face"><span class="bq-long">Neutral</span><span class="bq-short" aria-hidden="true">N</span></span>
+                                            </label>
+                                            <label class="bq-choice bq-seg__rebel">
+                                                <input class="form-check-input" type="radio" data-choice="radiorebel" data-label="Rebel-Loyal" value="rebel">
+                                                <span class="bq-face"><span class="bq-long">Rebel</span><span class="bq-short" aria-hidden="true">R</span></span>
+                                            </label>
                                         </div>
                                     </div>
-                                </div>
+                                </template>
                             </section>
 
                             <!-- Remote Systems -->
                             <section class="tab-pane" id="list-remotesystems-steps" role="tabpanel" aria-labelledby="list-remotesystems-list">
                                 <div class="callout">
-                                    <h5>Remote Systems List</h5>
-                                    <ul>
-                                        <input type="checkbox" class="planetbtn d-none" id="planet-check-dagobah" title="Dagobah" />
-                                        <label for="planet-check-dagobah" id="dagobah" class="planetlabel"></label>
+                                    <h5>Remote Systems</h5>
 
-                                        <input type="checkbox" class="planetbtn d-none" id="planet-check-dantooine" title="Dantooine" />
-                                        <label for="planet-check-dantooine" id="dantooine" class="planetlabel"></label>
-
-                                        <input type="checkbox" class="planetbtn d-none" id="planet-check-dathomir" title="Dathomir" />
-                                        <label for="planet-check-dathomir" id="dathomir" class="planetlabel"></label>
-
-                                        <input type="checkbox" class="planetbtn d-none" id="planet-check-endor" title="Endor" />
-                                        <label for="planet-check-endor" id="endor" class="planetlabel"></label>
-
-                                        <input type="checkbox" class="planetbtn d-none" id="planet-check-hoth" title="Hoth" />
-                                        <label for="planet-check-hoth" id="hoth" class="planetlabel"></label>
-
-                                        <input type="checkbox" class="planetbtn d-none" id="planet-check-ilum" title="Ilum" />
-                                        <label for="planet-check-ilum" id="ilum" class="planetlabel"></label>
-
-                                        <input type="checkbox" class="planetbtn d-none" id="planet-check-tatooine" title="Tatooine" />
-                                        <label for="planet-check-tatooine" id="tatooine" class="planetlabel"></label>
-
-                                        <input type="checkbox" class="planetbtn d-none" id="planet-check-yavin" title="Yavin" />
-                                        <label for="planet-check-yavin" id="yavin" class="planetlabel"></label>
-                                    </ul>
-                                    <p class="paraseparator fs-7 p-2">
-                                        The Rebel Base will be revealed only
-                                        after the Empire has obtained the Probe
-                                        Cards for the other 7 Remote Systems OR
-                                        when the Empire has any Ground Units in
-                                        that System
-                                    </p>
-                                    <p class="fs-7 px-2">
-                                        Empire movement and deployment will
-                                        change priority when Rebel Base is
-                                        revealed
-                                    </p>
-                                    <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 p-3 border-top">
-                                        <div>Number of scanned systems:</div>
-                                        <div id="numselectedsystems">0</div>
+                                    <!-- Progress: filled in by updateNumberOfSelectedSystems() in main.js -->
+                                    <div class="probe-status" id="probeStatus" aria-live="polite">
+                                        <div class="probe-status__text">
+                                            <span><strong id="numselectedsystems">0</strong> of 7 probe cards found</span>
+                                            <span class="probe-status__base d-none" id="probeBase"></span>
+                                        </div>
+                                        <div class="progress" role="progressbar" aria-label="Probe cards found" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0" id="probeProgress">
+                                            <div class="progress-bar" style="width: 0%"></div>
+                                        </div>
                                     </div>
+                                    <p class="probe-hint">Tap a system when the Empire gains its probe card.</p>
+
+                                    <div class="planet-grid">
+                                        <input type="checkbox" class="planetbtn visually-hidden" id="planet-check-dagobah" title="Dagobah" />
+                                        <label for="planet-check-dagobah" id="dagobah" class="planetlabel"><span class="visually-hidden">Dagobah</span></label>
+
+                                        <input type="checkbox" class="planetbtn visually-hidden" id="planet-check-dantooine" title="Dantooine" />
+                                        <label for="planet-check-dantooine" id="dantooine" class="planetlabel"><span class="visually-hidden">Dantooine</span></label>
+
+                                        <input type="checkbox" class="planetbtn visually-hidden" id="planet-check-dathomir" title="Dathomir" />
+                                        <label for="planet-check-dathomir" id="dathomir" class="planetlabel"><span class="visually-hidden">Dathomir</span></label>
+
+                                        <input type="checkbox" class="planetbtn visually-hidden" id="planet-check-endor" title="Endor" />
+                                        <label for="planet-check-endor" id="endor" class="planetlabel"><span class="visually-hidden">Endor</span></label>
+
+                                        <input type="checkbox" class="planetbtn visually-hidden" id="planet-check-hoth" title="Hoth" />
+                                        <label for="planet-check-hoth" id="hoth" class="planetlabel"><span class="visually-hidden">Hoth</span></label>
+
+                                        <input type="checkbox" class="planetbtn visually-hidden" id="planet-check-ilum" title="Ilum" />
+                                        <label for="planet-check-ilum" id="ilum" class="planetlabel"><span class="visually-hidden">Ilum</span></label>
+
+                                        <input type="checkbox" class="planetbtn visually-hidden" id="planet-check-tatooine" title="Tatooine" />
+                                        <label for="planet-check-tatooine" id="tatooine" class="planetlabel"><span class="visually-hidden">Tatooine</span></label>
+
+                                        <input type="checkbox" class="planetbtn visually-hidden" id="planet-check-yavin" title="Yavin" />
+                                        <label for="planet-check-yavin" id="yavin" class="planetlabel"><span class="visually-hidden">Yavin</span></label>
+                                    </div>
+
+                                    <ul class="probe-rules">
+                                        <li>
+                                            The Rebel Base is revealed when the
+                                            Empire has the probe cards for the
+                                            other 7 Remote Systems, or has any
+                                            Ground Units in that system.
+                                        </li>
+                                        <li>
+                                            Once the Rebel Base is revealed, the
+                                            Empire's movement and deployment
+                                            priorities change.
+                                        </li>
+                                    </ul>
                                 </div>
                             </section>
                         </div>
@@ -1410,41 +1471,13 @@
                 </div>
             </div>
 
-            <footer id="footer">
-                <div class="container-fluid h-100 py-2">
-                    <div class="row justify-content-between h-100">
-                        <ul class="col-6 list-unstyled">
-                            <li>
-                                <strong>Website designed by:</strong> <a href="https://boardgamegeek.com/user/OZ10" target="_blank">OZ10 (BGG)</a>
-                            </li>
-                            <li>
-                                <strong>Additional design by:</strong> <a href="https://boardgamegeek.com/user/Vortilion" target="_blank">Vortilion (BGG)</a>
-                            </li>
-                        </ul>
-                        <ul class="col-6 list-unstyled">
-                            <li>
-                                <strong>Solo Variant by: </strong><a href="https://boardgamegeek.com/user/Elad" target="_blank">Dale Buonocore</a>
-                            </li>
-                            <li>
-                                <a href="https://boardgamegeek.com/thread/1697801/solitaire-variant-empire-attacks-revised-version-1/page/1" target="_blank">Solo
-                                    Variant BBG Thread</a>
-                            </li>
-                            <p></p>
-                            <li>
-                                <strong>Star Wars Icons provided by: </strong>
-                                <a href="http://starwarsglyphicons.com/" target="_blank">Star Wars Glyph Icons</a>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </footer>
         </main>
 
         <!-- Modals -->
         <div>
             <!-- Empire's Decision List Modal -->
             <div class="modal fade" id="carddecisionlist" tabindex="-1" aria-labelledby="carddecisionlistLabel" aria-hidden="true">
-                <div class="modal-dialog modal-xl">
+                <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-sm-down">
                     <div class="modal-content">
                         <div class="modal-header">
                             <h5 class="modal-title" id="carddecisionlistLabel">
@@ -1452,10 +1485,13 @@
                             </h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
-                        <div class="modal-body">
-                            <div class="col-15">
-                                <input type="search" class="form-control" id="searchbar" placeholder="Search" />
+                        <div class="modal-body pt-0">
+                            <!-- Stays at the top while the list scrolls -->
+                            <div class="cardlist-search">
+                                <span class="material-icons" aria-hidden="true">search</span>
+                                <input type="search" class="form-control" id="searchbar" placeholder="Search cards or effects" aria-label="Search cards or effects" />
                             </div>
+                            <p class="cardlist-empty d-none" id="cardlistEmpty">No cards match your search.</p>
                             <!-- <div class="row"> -->
                             <div class="container" id="row1">
                                 <div class="row cardlist" title="Boba Fett? Where?">
@@ -1828,18 +1864,17 @@
                             </div>
                             <!-- </div> -->
                         </div>
-                        <div class="modal-footer"></div>
                     </div>
                 </div>
             </div>
 
             <!-- D6 -->
             <div class="modal fade" id="d6modal" tabindex="-1" aria-labelledby="d6modalLabel" aria-hidden="true">
-                <div class="modal-dialog modal-sm">
+                <div class="modal-dialog modal-sm modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header">
                             <h5 class="modal-title" id="d6modalLabel">
-                                a D6 has appeared!
+                                A D6 has appeared!
                             </h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
@@ -1882,155 +1917,9 @@
                 </div>
             </div>
 
-            <!-- Build Queue -->
-            <div class="modal fade" id="buildqueuelist" tabindex="-1" aria-labelledby="buildqueuelistLabel" aria-hidden="true">
-                <div class="modal-dialog modal-lg">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title" id="buildqueuelistLabel">
-                                Build Queue
-                            </h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body container-fluid">
-                            <h6 class="buildrowheader">Empire</h6>
-                            <div class="row buildrowempire">
-                                <div class="col-1 fw-bold">3:</div>
-                                <div class="build triangle d-none" id="build-emp-ground-tri-3">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build circle d-none" id="build-emp-ground-cir-3">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build square d-none" id="build-emp-ground-squ-3">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build triangle d-none" id="build-emp-space-tri-3">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build circle d-none" id="build-emp-space-cir-3">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build square d-none" id="build-emp-space-squ-3">
-                                    <div class="build__number">0</div>
-                                </div>
-                            </div>
-                            <div class="row buildrowempire">
-                                <div class="col-1 fw-bold">2:</div>
-                                <div class="build triangle d-none" id="build-emp-ground-tri-2">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build circle d-none" id="build-emp-ground-cir-2">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build square d-none" id="build-emp-ground-squ-2">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build triangle d-none" id="build-emp-space-tri-2">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build circle d-none" id="build-emp-space-cir-2">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build square d-none" id="build-emp-space-squ-2">
-                                    <div class="build__number">0</div>
-                                </div>
-                            </div>
-                            <div class="row buildrowempire">
-                                <div class="col-1 fw-bold">1:</div>
-                                <div class="build triangle d-none" id="build-emp-ground-tri-1">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build circle d-none" id="build-emp-ground-cir-1">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build square d-none" id="build-emp-ground-squ-1">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build triangle d-none" id="build-emp-space-tri-1">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build circle d-none" id="build-emp-space-cir-1">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build square d-none" id="build-emp-space-squ-1">
-                                    <div class="build__number">0</div>
-                                </div>
-                            </div>
-                            <p></p>
-                            <h6 class="buildrowheader">Rebel</h6>
-                            <div class="row buildrowrebel">
-                                <div class="col-1 fw-bold">3:</div>
-                                <div class="build triangle d-none" id="build-rebel-ground-tri-3">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build circle d-none" id="build-rebel-ground-cir-3">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build square d-none" id="build-rebel-ground-squ-3">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build triangle d-none" id="build-rebel-space-tri-3">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build circle d-none" id="build-rebel-space-cir-3">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build square d-none" id="build-rebel-space-squ-3">
-                                    <div class="build__number">0</div>
-                                </div>
-                            </div>
-                            <div class="row buildrowrebel">
-                                <div class="col-1 fw-bold">2:</div>
-                                <div class="build triangle d-none" id="build-rebel-ground-tri-2">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build circle d-none" id="build-rebel-ground-cir-2">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build square d-none" id="build-rebel-ground-squ-2">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build triangle d-none" id="build-rebel-space-tri-2">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build circle d-none" id="build-rebel-space-cir-2">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build square d-none" id="build-rebel-space-squ-2">
-                                    <div class="build__number">0</div>
-                                </div>
-                            </div>
-                            <div class="row buildrowrebel">
-                                <div class="col-1 fw-bold">1:</div>
-                                <div class="build triangle d-none" id="build-rebel-ground-tri-1">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build circle d-none" id="build-rebel-ground-cir-1">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build square d-none" id="build-rebel-ground-squ-1">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build triangle d-none" id="build-rebel-space-tri-1">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build circle d-none" id="build-rebel-space-cir-1">
-                                    <div class="build__number">0</div>
-                                </div>
-                                <div class="build square d-none" id="build-rebel-space-squ-1">
-                                    <div class="build__number">0</div>
-                                </div>
-                            </div>
-                            <div class="modal-footer"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
             <!-- Production Value Guide -->
             <div class="modal fade" id="productionvalueguide" tabindex="-1" aria-labelledby="productionvalueguideLabel" aria-hidden="true">
-                <div class="modal-dialog modal-xl">
+                <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header">
                             <h5 class="modal-title" id="productionvalueguideLabel">
@@ -2055,7 +1944,7 @@
 
             <!-- Strength List -->
             <div class="modal fade" id="strengthguide" tabindex="-1" aria-labelledby="strengthguideLabel" aria-hidden="true">
-                <div class="modal-dialog modal-xl">
+                <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header">
                             <h5 class="modal-title" id="strengthguideLabel">
@@ -2064,10 +1953,8 @@
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body text-small">
-                            <ul style="list-style-type: none">
-                                Strength factors into the Empire’s
-                                decision-making:
-                                <p></p>
+                            <p>Strength factors into the Empire’s decision-making:</p>
+                            <ul class="strength-list">
                                 <li>
                                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" class="bi bi-triangle-fill"
                                         viewBox="0 0 16 16">
@@ -2112,23 +1999,25 @@
 
             <!-- Yes/No Box -->
             <div class="modal fade" id="yesNo" tabindex="-1" aria-labelledby="yesNoLabel" aria-hidden="true">
-                <div class="modal-dialog modal-sm">
+                <div class="modal-dialog modal-sm modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header">
                             <h5 class="modal-title" id="yesNoLabel">
-                                Are you sure?
+                                Reset the game?
                             </h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
-                        <div class="modal-body d-flex">
-                            <p>Reset Game?</p>
+                        <div class="modal-body">
+                            <p>This clears the round, reputation, scanned Remote Systems and the Build Queue.</p>
+                            <p>Your settings are kept.</p>
                         </div>
                         <div class="modal-footer">
-                            <button type="button" class="btn btn-primary" onclick="resetGame()" data-bs-dismiss="modal">
-                                Yes
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                                Cancel
                             </button>
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                                No
+                            <button type="button" class="btn btn-primary" onclick="resetGame()" data-bs-dismiss="modal">
+                                <span class="material-icons align-middle" aria-hidden="true">refresh</span>
+                                Reset game
                             </button>
                         </div>
                     </div>
@@ -2137,13 +2026,13 @@
 
             <!-- Message Box -->
             <div class="modal fade" id="messageBox" tabindex="-1" aria-labelledby="messageBoxTitle" aria-hidden="true">
-                <div class="modal-dialog modal-sm">
+                <div class="modal-dialog modal-sm modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header">
                             <h5 class="modal-title" id="messageBoxTitle"></h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
-                        <div class="modal-body d-flex">
+                        <div class="modal-body">
                             <p id="messageBoxBody"></p>
                         </div>
                         <div class="modal-footer">

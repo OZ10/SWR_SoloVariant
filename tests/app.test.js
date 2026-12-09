@@ -191,6 +191,10 @@ runTest(async ({ browser, url, check }) => {
     await page.click("#roundtracker button[onclick='changeRound()']");
     s = await state(page);
     check("+ button in the panel advances the round", s.time.join() === "round_2" && s.label === "2", JSON.stringify(s));
+    check("Round tracker stays open while using it", await page.evaluate(() => document.getElementById("roundtracker").classList.contains("show")));
+    await page.mouse.click(300, 500); // on the rules, outside the panel
+    await page.waitForSelector("#roundtracker", { state: "hidden" });
+    check("Clicking outside closes the round tracker", true);
     await page.context().close();
 
     // ---------- Build queue ----------
@@ -204,17 +208,23 @@ runTest(async ({ browser, url, check }) => {
     await page.click(`${row("Ryloth")} [data-choice=subjugate]`);
     await page.click(`${row("Utapau")} [data-choice=radioempire]`);
     await page.click(`${row("Utapau")} [data-choice=blockade]`);
-    await page.click("#buildbutton button");
-    await page.waitForSelector("#buildqueuelist.show");
-    await page.waitForTimeout(300);
+    // The queue panel updates as choices change (no Build! button)
     await shot(page, "04-buildqueue.png");
-    const counts = await page.evaluate(() => {
-        const out = {};
-        document.querySelectorAll("#buildqueuelist [id^='build-']").forEach((e) => {
-            if (!e.classList.contains("d-none")) out[e.id] = e.textContent.trim();
+    const queueState = () => page.evaluate(() => {
+        const counts = {};
+        document.querySelectorAll("#bqSides .bq-chip").forEach((e) => {
+            if (!e.classList.contains("d-none")) counts[e.id] = e.querySelector(".bq-chip__n").textContent.trim();
         });
-        return out;
+        return {
+            counts,
+            emp: document.getElementById("bqTotal-emp").textContent,
+            rebel: document.getElementById("bqTotal-rebel").textContent,
+            changed: document.getElementById("bqChanged").textContent,
+            changedRows: [...document.querySelectorAll(".bq-row--changed")].map((r) => r.dataset.planet).sort(),
+        };
     });
+    const qs = await queueState();
+    const counts = qs.counts;
     // Coruscant: emp ground tri 1; Kashyyyk: 2x emp ground tri 1; Ryloth subjugated: emp ground tri 1 (first icon only)
     // Rebel Base: rebel space tri 1 + ground tri 1; Mustafar: rebel space tri 2 + space cir 2; Utapau blockaded: nothing
     const expected = {
@@ -226,8 +236,12 @@ runTest(async ({ browser, url, check }) => {
     };
     const sorted = (o) => JSON.stringify(o, Object.keys(o).sort());
     check("Build queue counts are correct", sorted(counts) === sorted(expected), JSON.stringify(counts));
-    await page.click("#buildqueuelist .btn-close");
-    await page.waitForSelector("#buildqueuelist", { state: "hidden" });
+    check("Build queue totals: Empire 4, Rebels 4", qs.emp === "4" && qs.rebel === "4", `emp=${qs.emp} rebel=${qs.rebel}`);
+    check("Changed systems are marked and counted",
+        qs.changedRows.join() === "Kashyyyk,Mustafar,Ryloth,Utapau" && qs.changed === "4 systems changed", JSON.stringify(qs));
+    const emptyCells = await page.evaluate(() =>
+        [...document.querySelectorAll("#bqSides .bq-cell")].filter((c) => !c.querySelector(".bq-chip:not(.d-none)") && c.querySelector(".bq-none:not(.d-none)")).length);
+    check("Empty queue spaces say Nothing", emptyCells === 12 - 4, `emptyCells=${emptyCells}`);
     await page.reload({ waitUntil: "networkidle" });
     const isChecked = (planet, choice) => page.isChecked(`${row(planet)} [data-choice=${choice}]`);
     check("Build queue choices restored after reload",
@@ -249,6 +263,16 @@ runTest(async ({ browser, url, check }) => {
         [...document.querySelectorAll("#buildqueue [data-planet] .form-check-input")].filter((i) => !i.getAttribute("aria-label")).length);
     const sampleLabel = await page.getAttribute(`${row("Mon Calamari")} [data-choice=radiorebel]`, "aria-label");
     check("Build queue inputs have accessible names", unlabeled === 0 && sampleLabel === "Mon Calamari: Rebel-Loyal", `unlabeled=${unlabeled} sample=${sampleLabel}`);
+
+    await page.click("#list-build-list");
+    await page.click("#bqReset");
+    const afterReset = await queueState();
+    const keysAfterReset = await page.evaluate(() => Object.keys(localStorage).filter((k) => localStorage.getItem(k) === "buildchk"));
+    check("Reset to default: starting setup, nothing saved",
+        afterReset.changedRows.length === 0 && afterReset.changed === "No changes from the starting setup" &&
+        afterReset.emp === "1" && afterReset.rebel === "2" && keysAfterReset.length === 0 &&
+        (await isChecked("Coruscant", "radioempire")) && (await isChecked("Rebel Base", "radiorebel")),
+        JSON.stringify({ afterReset, keysAfterReset }));
     check("No JS errors in build queue", page.errors.length === 0, page.errors.join(" | "));
 
     // ---------- Remote systems ----------
@@ -261,9 +285,22 @@ runTest(async ({ browser, url, check }) => {
     check("7 probed: message box names the base (Yavin)",
         (await messageTitle(page)) === "Rebel Base Located" && (await messageBody(page)) === "The Rebel Base is on Yavin!", await messageBody(page));
     check("Scanned counter shows 7", (await page.innerText("#numselectedsystems")).trim() === "7");
+    const probe = () => page.evaluate(() => ({
+        base: document.getElementById("probeBase").textContent,
+        baseShown: !document.getElementById("probeBase").classList.contains("d-none"),
+        marked: [...document.querySelectorAll(".planetlabel--base")].map((l) => l.id),
+        bar: document.getElementById("probeProgress").getAttribute("aria-valuenow"),
+    }));
+    let pr = await probe();
+    check("7 probed: panel names the base and marks its card",
+        pr.baseShown && pr.base === "Rebel Base: Yavin" && pr.marked.join() === "yavin" && pr.bar === "7", JSON.stringify(pr));
     await closeMessageBox(page);
     await page.click("label[for='planet-check-hoth']");
     check("Unticking a system drops the count to 6", (await page.innerText("#numselectedsystems")).trim() === "6");
+    pr = await probe();
+    check("6 probed: base no longer named or marked", !pr.baseShown && pr.marked.length === 0 && pr.bar === "6", JSON.stringify(pr));
+    check("Remote system cards are keyboard-focusable",
+        await page.evaluate(() => { const i = document.getElementById("planet-check-yavin"); i.focus(); return document.activeElement === i; }));
     await page.reload({ waitUntil: "networkidle" });
     check("Scanned count restored after reload", (await page.innerText("#numselectedsystems")).trim() === "6");
     check("No browser alert() used by remote systems", page.dialogs.length === 0, JSON.stringify(page.dialogs));
@@ -461,6 +498,31 @@ runTest(async ({ browser, url, check }) => {
     const barColour = (p) => p.evaluate(() => document.querySelector('meta[name="theme-color"]').getAttribute("content"));
 
     page = await newPage(browser, url, { colorScheme: "light" });
+
+    // App icon in the header, and the version at the bottom of Settings
+    const logo = await page.evaluate(() => {
+        const img = document.querySelector(".mainheader__logo");
+        const r = img.getBoundingClientRect();
+        return { viewport: innerWidth, loaded: img.complete && img.naturalWidth > 0, w: Math.round(r.width), h: Math.round(r.height) };
+    });
+    check("Header shows the app icon (768px and wider)",
+        logo.loaded && (logo.viewport >= 768 ? logo.w > 16 && logo.w === logo.h : logo.w === 0), JSON.stringify(logo));
+    await page.click(".mainheader__navbutton");
+    await page.waitForSelector("#options.show");
+    const version = await page.evaluate(() => {
+        const el = document.getElementById("appVersion");
+        const body = el.closest(".offcanvas-body").getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        const icon = document.querySelector(".settings-logo");
+        return { text: el.textContent.trim(), gapToBottom: Math.round(body.bottom - r.bottom), visible: r.height > 0,
+            icon: icon.naturalWidth > 0 && icon.getBoundingClientRect().width > 16 };
+    });
+    check("Settings title shows the app icon", version.icon, JSON.stringify(version));
+    check("Settings shows the app version at the bottom",
+        version.visible && /^Version \d{6}\.\d{2}$/.test(version.text) && version.gapToBottom >= 0 && version.gapToBottom < 40, JSON.stringify(version));
+    await page.click("#options .btn-close");
+    await page.waitForSelector("#options", { state: "hidden" });
+
     check("Light: browser bar matches the light header", (await barColour(page)) === "#e9ecef", await barColour(page));
     let t = await theme(page);
     check("Auto on a light device: light theme", t.attr === "light" && t.bg === LIGHT_BG && t.choice === "auto", JSON.stringify(t));
@@ -534,30 +596,29 @@ runTest(async ({ browser, url, check }) => {
     check("No JS errors in appearance checks", page.errors.length === 0, page.errors.join(" | "));
     await page.context().close();
 
-    // Footer: sits after the content, not pinned over it
+    // Credits live in the Settings panel (no page footer), above the version
     for (const [label, viewport] of [["desktop", { width: 1280, height: 900 }], ["phone", { width: 390, height: 844 }]]) {
         page = await newPage(browser, url, { viewport });
-        const footer = async () => page.evaluate(() => {
-            const f = document.getElementById("footer").getBoundingClientRect();
-            return { top: Math.round(f.top), bottom: Math.round(f.bottom), position: getComputedStyle(document.getElementById("footer")).position,
-                     viewport: innerHeight, page: document.documentElement.scrollHeight,
-                     clipped: document.getElementById("footer").scrollHeight > document.getElementById("footer").clientHeight + 1 };
+        check(`${label}: no page footer`, await page.evaluate(() => !document.querySelector("main footer, #footer")));
+        await page.click(".mainheader__navbutton");
+        await page.waitForSelector("#options.show");
+        await page.waitForTimeout(300);
+        const about = await page.evaluate(() => {
+            const credits = document.getElementById("credits");
+            const body = credits.closest(".offcanvas-body");
+            body.scrollTop = body.scrollHeight; // scrolled to the end, credits finish at the bottom of the panel
+            const r = credits.getBoundingClientRect();
+            return {
+                links: [...credits.querySelectorAll("a")].map((a) => a.textContent.trim()),
+                visible: r.height > 0,
+                versionInside: credits.contains(document.getElementById("appVersion")),
+                bottomGap: Math.round(body.getBoundingClientRect().bottom - r.bottom),
+            };
         });
-        await page.click("#list-assignment-list"); // short page
-        await page.waitForTimeout(300);
-        let f = await footer();
-        check(`${label}: footer is not fixed and nothing in it is cut off`, f.position !== "fixed" && !f.clipped, JSON.stringify(f));
-        // Footer is the last thing on the page, and short pages still fill the window
-        // (so the footer sits at the bottom of the screen rather than mid-way up)
-        check(`${label}: footer ends the page and the page fills the window`,
-            Math.abs(f.bottom - f.page) <= 1 && f.page >= f.viewport, JSON.stringify(f));
-        await page.click("#list-command-list"); // long page
-        await page.waitForTimeout(300);
-        f = await footer();
-        check(`${label}: on a long page the footer is below the fold, not over the content`, f.top >= f.viewport, JSON.stringify(f));
-        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-        await page.waitForTimeout(200);
-        await shot(page, `08-footer-${label}.png`);
+        check(`${label}: Settings shows the credits and version`,
+            about.visible && about.versionInside && about.links.join() === "Dale Buonocore,BGG thread,OZ10,Vortilion,Star Wars Glyph Icons" && about.bottomGap >= 0 && about.bottomGap < 40,
+            JSON.stringify(about));
+        await shot(page, `08-credits-${label}.png`);
         await page.context().close();
     }
 });

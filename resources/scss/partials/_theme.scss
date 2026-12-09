@@ -27,6 +27,17 @@
     --swr-variant-bg: #{$gray-600};
     --swr-variant-color: #ffffff;
     --swr-round-past: #{$gray-500};
+    --swr-popup-header-bg: #{$primary}; // pop-up and panel headers (white text)
+
+    // Build Queue: loyalty buttons (white text on them), text/chips, changed rows
+    --swr-bq-empire: #c62828;
+    --swr-bq-neutral: #6c757d;
+    --swr-bq-rebel: #2e7d32;
+    --swr-bq-empire-text: #c62828;
+    --swr-bq-rebel-text: #2e7d32;
+    --swr-bq-empire-tint: #fdecea;
+    --swr-bq-rebel-tint: #e8f5e9;
+    --swr-bq-changed: #fbf3f5;
 }
 
 // Near-black with a slight maroon tint; the maroon becomes a rose for text so it
@@ -54,6 +65,15 @@
     --swr-variant-bg: #3d1f29;
     --swr-variant-color: #efe9eb;
     --swr-round-past: #332c2f;
+    --swr-popup-header-bg: #6e0f2b;
+    --swr-bq-empire: #b3261e;
+    --swr-bq-neutral: #5c5458;
+    --swr-bq-rebel: #2e7d32;
+    --swr-bq-empire-text: #f28b82;
+    --swr-bq-rebel-text: #81c995;
+    --swr-bq-empire-tint: #3a1d1f;
+    --swr-bq-rebel-tint: #1b3320;
+    --swr-bq-changed: #2a1a20;
 
     // Bootstrap components (modals, settings panel, form controls)
     --bs-body-bg: #151214;

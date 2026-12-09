@@ -73,7 +73,8 @@ runTest(async ({ browser, url, check }) => {
     await page.click("#list-remotesystems-list");
     await page.waitForTimeout(300);
     const planetImageLoads = () => page.evaluate(async () => {
-        const m = getComputedStyle(document.getElementById("hoth"), "::before").content.match(/url\("?(.*?)"?\)/);
+        // The card's top background layer is the image shown (b&w until found, then colour)
+        const m = getComputedStyle(document.getElementById("hoth")).backgroundImage.match(/url\("?(.*?)"?\)/);
         if (!m) return { ok: false, u: "none" };
         const img = new Image();
         img.src = m[1];
